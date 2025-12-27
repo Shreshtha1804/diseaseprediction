@@ -1,0 +1,26 @@
+# ===== GLOBAL =====
+.DS_Store
+.env
+.env.*
+
+# ===== PYTHON (SERVER) =====
+__pycache__/
+*.pyc
+*.pyo
+venv/
+env/
+*.pkl
+*.joblib
+*.h5
+*.csv
+
+# ===== NODE / FRONTEND =====
+node_modules/
+dist/
+build/
+
+# ===== JUPYTER =====
+.ipynb_checkpoints/
+
+# ===== LOGS =====
+*.log

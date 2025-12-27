@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Symptomate — Intelligent Symptom Checker</title>
+
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg-light: linear-gradient(135deg,#eefdfa,#e6fbf8);
+      --bg-dark: linear-gradient(135deg,#022b2b,#043737);
+      --card-light: rgba(255,255,255,0.92);
+      --card-dark: rgba(6,30,30,0.75);
+      --text-light: #05282a;
+      --text-dark: #e7fdfb;
+      --muted-light: #4b5563;
+      --muted-dark: #9ca3af;
+      --accent1: #0ea5a0;
+      --accent2: #34d399;
+      --chip-bg-light: rgba(20,184,166,0.09);
+      --chip-bg-dark: rgba(20,184,166,0.06);
+      --glass-border-light: rgba(15,23,20,0.06);
+      --glass-border-dark: rgba(255,255,255,0.06);
+    }
+
+    html,body { height:100%; }
+    body{
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      background: var(--bg-light);
+      color: var(--text-light);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    body.dark {
+      background: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    .glass {
+      border-radius: 14px;
+      border: 1px solid var(--glass-border-light);
+      background: var(--card-light);
+      box-shadow: 0 10px 30px rgba(3,7,7,0.06);
+      backdrop-filter: blur(8px) saturate(120%);
+      padding: 18px;
+    }
+    body.dark .glass {
+      border: 1px solid var(--glass-border-dark);
+      background: var(--card-dark);
+      box-shadow: 0 14px 36px rgba(1,6,6,0.6);
+    }
+
+  
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border:1px solid transparent;
+      cursor:pointer;
+      transition: transform .14s cubic-bezier(.2,.9,.2,1), box-shadow .14s, background .12s;
+      font-size: 14px;
+      color: inherit;
+      background: var(--chip-bg-light);
+    }
+    body.dark .chip { background: var(--chip-bg-dark); }
+    .chip:hover { transform: translateY(-5px); box-shadow: 0 10px 24px rgba(2,6,6,0.06); }
+    .chip.selected {
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      color: white;
+      transform: translateY(-8px);
+      box-shadow: 0 16px 36px rgba(20,184,166,0.18);
+    }
+
+  
+    .btn-primary {
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      color: white;
+      border-radius: 12px;
+      padding:10px 16px;
+      font-weight:600;
+      transition: transform .12s;
+    }
+    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(20,184,166,0.12); }
+
+    .fade-in { animation: fadeIn .45s ease both; }
+    @keyframes fadeIn { from {opacity:0; transform: translateY(8px);} to {opacity:1; transform:translateY(0);} }
+
+    .sidebar { position: sticky; top: 20px; }
+    .category-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap:12px; }
+    .category { padding:12px; border-radius:12px; border:1px solid rgba(0,0,0,0.04); }
+    body.dark .category { border: 1px solid rgba(255,255,255,0.04); }
+
+    
+    .chat-toggle {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 80;
+    }
+    .chat-button {
+      width:56px; height:56px; border-radius:999px;
+      background: linear-gradient(90deg,var(--accent1),var(--accent2));
+      color:white; display:flex; align-items:center; justify-content:center; font-size:22px; box-shadow: 0 12px 32px rgba(14,165,160,0.18);
+    }
+    .chat-panel {
+      position: fixed; right: 22px; bottom: 86px; width: 360px; max-width: calc(100% - 40px);
+      border-radius: 14px; z-index: 90; transform: translateY(24px);
+      opacity: 0; pointer-events: none; transition: all 260ms cubic-bezier(.2,.9,.2,1);
+    }
+    .chat-panel.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+  
+    .chat-header { padding:12px 14px; border-bottom:1px solid rgba(0,0,0,0.04); display:flex; align-items:center; justify-content:space-between; }
+    .chat-body { padding:14px; max-height: 320px; overflow:auto; display:flex; flex-direction:column; gap:10px; }
+    .chat-msg { max-width:80%; padding:10px 12px; border-radius:12px; }
+    .chat-user { align-self:flex-end; background: linear-gradient(90deg,var(--accent1),var(--accent2)); color:white; }
+    .chat-bot { align-self:flex-start; background: rgba(255,255,255,0.9); color: #05282a; }
+    body.dark .chat-bot { background: rgba(255,255,255,0.06); color:var(--text-dark); }
+
+    .chat-input { display:flex; gap:8px; padding:10px; border-top:1px solid rgba(0,0,0,0.04); }
+
+  
+    body.dark input, body.dark select, body.dark textarea {
+      background: rgba(10,30,30,0.72) !important;
+      color: var(--text-dark) !important;
+      border: 1px solid rgba(255,255,255,0.08) !important;
+    }
+    body.dark input::placeholder, body.dark textarea::placeholder { color: rgba(230,250,250,0.5) !important; }
+
+    
+    .spinner { width:36px; height:36px; border:4px solid rgba(0,0,0,0.06); border-top-color: var(--accent1); border-radius:50%; animation: spin .9s linear infinite; margin:auto; }
+    body.dark .spinner { border:4px solid rgba(255,255,255,0.06); border-top-color: var(--accent2); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+   
+    @media (max-width:900px){ .sidebar { display:none; } .category-grid { grid-template-columns: 1fr; } .chat-panel { right: 12px; width: 92%; } }
+  </style>
+</head>
+<body class="light">
+
+  <div class="min-h-screen py-8 px-6">
+    <div class="max-w-7xl mx-auto grid grid-cols-12 gap-6 items-start">
+      
+      <aside class="col-span-3 sidebar glass">
+        <h2 class="text-lg font-semibold mb-3">Symptomate</h2>
+        <div class="flex flex-col gap-2">
+          <button class="text-left p-2 rounded-md hover:bg-white/5" onclick="scrollToSection('profile')">Profile</button>
+          <button class="text-left p-2 rounded-md hover:bg-white/5" onclick="scrollToSection('symptoms')">Symptoms</button>
+          <button class="text-left p-2 rounded-md hover:bg-white/5" onclick="scrollToSection('results')">Results</button>
+        </div>
+
+        <div class="mt-6">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input id="themeToggle" type="checkbox" class="hidden" />
+            <div id="themeVisual" class="w-12 h-6 rounded-full bg-white/20 p-1 flex items-center transition-all">
+              <div id="themeKnob" style="width:18px;height:18px;border-radius:50%;background:white;"></div>
+            </div>
+            <span class="ml-3 small">Light / Dark</span>
+          </label>
+        </div>
+      </aside>
+
+      
+      <main class="col-span-9 space-y-6">
+        <header class="flex items-center justify-between">
+          <div>
+            <h1 class="text-3xl font-bold">Symptomate</h1>
+            <p class="text-sm mt-1">Intelligent symptom checker · PDF reports · Chat assistant</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="downloadBtn" class="btn-primary">📄 Export PDF</button>
+          </div>
+        </header>
+
+        
+        <section id="profile" class="glass fade-in">
+          <h3 class="text-lg font-semibold mb-3">Your Profile</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input id="age" placeholder="Age" class="p-3 rounded-xl" type="number"/>
+            <select id="gender" class="p-3 rounded-xl">
+              <option value="">Gender</option><option>Male</option><option>Female</option>
+            </select>
+            <input id="conditions" placeholder="Existing conditions (e.g., Diabetes)" class="p-3 rounded-xl" />
+          </div>
+        </section>
+
+        
+        <section id="symptoms" class="glass fade-in">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-lg font-semibold">Symptoms</h3>
+              <p class="text-sm">Grouped categories — pick symptoms that apply</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="clearAll()" class="p-2 rounded-md border">Clear</button>
+              <button id="predictBtn" class="btn-primary">Predict</button>
+            </div>
+          </div>
+
+          <input id="searchBox" class="w-full p-3 mb-4 rounded-xl" placeholder="Search symptoms..." oninput="filterSymptoms()" />
+
+          
+          <div class="category-grid" id="categoryGrid">
+            
+          </div>
+        </section>
+
+       
+        <div id="loading" class="hidden text-center">
+          <div class="spinner"></div>
+          <p class="small mt-3">Running prediction...</p>
+        </div>
+
+      
+        <section id="results" class="glass fade-in hidden">
+          <h3 class="text-lg font-semibold mb-4">Prediction Results</h3>
+          <div id="resultsList" class="space-y-3"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  
+  <div class="chat-toggle">
+    <div class="chat-button" id="chatButton" title="Open assistant">💬</div>
+  </div>
+
+  <div class="chat-panel" id="chatPanel" aria-hidden="true">
+    <div class="glass" style="width:360px;">
+      <div class="chat-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <strong>Symptomate Assistant</strong>
+          <div class="small" style="color:var(--muted-light); margin-left:8px">Demo mode</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button onclick="closeChat()" class="px-2 py-1 rounded-md">Close</button>
+        </div>
+      </div>
+      <div class="chat-body" id="chatBody">
+        <!-- messages appear here -->
+        <div class="chat-msg chat-bot">Hi — I'm Symptomate assistant. Tell me your symptoms or ask for guidance.</div>
+      </div>
+
+      <div class="chat-input">
+        <input id="chatInput" placeholder="Type your message..." class="flex-1 p-2 rounded-md" />
+        <button id="chatSend" class="btn-primary px-3 py-1">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
